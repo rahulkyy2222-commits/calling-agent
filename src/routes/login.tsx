@@ -5,12 +5,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AudioLines, Eye, EyeOff, Loader2, Info, Copy, Check } from "lucide-react";
+import { AudioLines, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { createFirstAdmin, getSetupStatus } from "@/lib/admin.functions";
-import { DEFAULT_ADMIN } from "@/lib/seed-admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,10 +21,10 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
   head: () => ({
     meta: [
-      { title: "Sign in — AI Call Assistant" },
-      { name: "description", content: "Sign in to the AI Call Assistant admin dashboard." },
-      { property: "og:title", content: "Sign in — AI Call Assistant" },
-      { property: "og:description", content: "Sign in to the AI Call Assistant admin dashboard." },
+      { title: "Sign in — Awaaz AI" },
+      { name: "description", content: "Sign in to the Awaaz AI admin dashboard." },
+      { property: "og:title", content: "Sign in — Awaaz AI" },
+      { property: "og:description", content: "Sign in to the Awaaz AI admin dashboard." },
     ],
   }),
 });
@@ -48,18 +47,33 @@ function LoginPage() {
   if (!loading && session) return <Navigate to="/dashboard" />;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div 
+      className="flex min-h-screen items-center justify-center px-4 bg-login-gradient"
+    >
       <div className="w-full max-w-sm">
-        <div className="mb-8 flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <AudioLines className="size-5" />
+        {/* Logo and Brand Name - Vertical Layout with White Background */}
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div className="relative mb-4 p-6 rounded-2xl bg-white/95 backdrop-blur-sm border border-white/30 shadow-xl">
+            {/* Decorative background elements */}
+            <div className="absolute top-2 right-2 w-20 h-20 bg-gray-100/50 rounded-full blur-xl"></div>
+            <div className="absolute bottom-2 left-2 w-16 h-16 bg-primary/10 rounded-full blur-lg"></div>
+            
+            {/* Logo */}
+            <div className="relative z-10">
+              <img 
+                src="/sunway-logo.webp" 
+                alt="Awaaz AI Logo" 
+                className="h-10 w-auto object-contain"
+              />
+            </div>
           </div>
-          <span className="text-lg font-semibold tracking-tight">AI Call Assistant</span>
+          <h1 className="text-xl font-semibold tracking-tight text-white drop-shadow-lg">Awaaz AI</h1>
         </div>
+        
         <div className="rounded-xl border bg-card p-6 shadow-card">
           {setup.data?.needsSetup ? <SetupForm onDone={() => setup.refetch()} /> : <LoginForm />}
         </div>
-        <p className="mt-6 text-center text-xs text-muted-foreground">
+        <p className="mt-6 text-center text-xs text-white/80">
           Access is by invitation only. Contact your admin for an account.
         </p>
       </div>
@@ -86,28 +100,10 @@ function PasswordInput(props: React.ComponentProps<typeof Input>) {
 
 function LoginForm() {
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
   
   const form = useForm<z.infer<typeof loginSchema>>({ 
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: DEFAULT_ADMIN.email,
-      password: DEFAULT_ADMIN.password
-    }
+    resolver: zodResolver(loginSchema)
   });
-  
-  const copyToClipboard = (text: string, type: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(type);
-    setTimeout(() => setCopied(null), 2000);
-    toast.success(`${type} copied to clipboard`);
-  };
-  
-  const fillCredentials = () => {
-    form.setValue('email', DEFAULT_ADMIN.email);
-    form.setValue('password', DEFAULT_ADMIN.password);
-    toast.success('Default admin credentials filled');
-  };
   
   const onSubmit = form.handleSubmit(async (v) => {
     setError(null);
@@ -125,98 +121,39 @@ function LoginForm() {
   });
   
   return (
-    <div className="space-y-6">
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <div>
-          <h1 className="text-xl font-semibold">Sign in</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Welcome back. Enter your details to continue.
-          </p>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" autoComplete="email" {...form.register("email")} />
-          {form.formState.errors.email && (
-            <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
-          <PasswordInput
-            id="password"
-            autoComplete="current-password"
-            {...form.register("password")}
-          />
-          {form.formState.errors.password && (
-            <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
-          )}
-        </div>
-        {error && (
-          <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <div>
+        <h1 className="text-xl font-semibold">Sign in</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Welcome back. Enter your details to continue.
+        </p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" type="email" autoComplete="email" {...form.register("email")} />
+        {form.formState.errors.email && (
+          <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>
         )}
-        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
-          {form.formState.isSubmitting && <Loader2 className="size-4 animate-spin" />}
-          Sign in
-        </Button>
-      </form>
-
-      {/* Default Admin Credentials Card */}
-      <Card className="border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/20">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
-            <Info className="size-4" />
-            Default Admin Credentials
-          </CardTitle>
-          <CardDescription className="text-xs text-blue-600 dark:text-blue-400">
-            Use these credentials for initial admin access
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Email:</span>
-              <div className="flex items-center gap-1">
-                <code className="rounded bg-blue-100 px-2 py-1 text-xs text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">
-                  {DEFAULT_ADMIN.email}
-                </code>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => copyToClipboard(DEFAULT_ADMIN.email, 'Email')}
-                >
-                  {copied === 'Email' ? <Check className="size-3" /> : <Copy className="size-3" />}
-                </Button>
-              </div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Password:</span>
-              <div className="flex items-center gap-1">
-                <code className="rounded bg-blue-100 px-2 py-1 text-xs text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">
-                  {DEFAULT_ADMIN.password}
-                </code>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => copyToClipboard(DEFAULT_ADMIN.password, 'Password')}
-                >
-                  {copied === 'Password' ? <Check className="size-3" /> : <Copy className="size-3" />}
-                </Button>
-              </div>
-            </div>
-          </div>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="w-full text-blue-700 border-blue-300 hover:bg-blue-100 dark:text-blue-300 dark:border-blue-700 dark:hover:bg-blue-900/30"
-            onClick={fillCredentials}
-          >
-            Fill Credentials
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="password">Password</Label>
+        <PasswordInput
+          id="password"
+          autoComplete="current-password"
+          {...form.register("password")}
+        />
+        {form.formState.errors.password && (
+          <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>
+        )}
+      </div>
+      {error && (
+        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+      )}
+      <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+        {form.formState.isSubmitting && <Loader2 className="size-4 animate-spin" />}
+        Sign in
+      </Button>
+    </form>
   );
 }
 

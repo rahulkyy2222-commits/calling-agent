@@ -25,9 +25,9 @@ export const Route = createFileRoute("/_authenticated/calls/")({
   component: CallsPage,
   head: () => ({
     meta: [
-      { title: "Calls — AI Call Assistant" },
+      { title: "Calls — Awaaz AI" },
       { name: "description", content: "Search and filter every AI-handled phone call." },
-      { property: "og:title", content: "Calls — AI Call Assistant" },
+      { property: "og:title", content: "Calls — Awaaz AI" },
       { property: "og:description", content: "Search and filter every AI-handled phone call." },
     ],
   }),
@@ -53,9 +53,22 @@ function CallsPage() {
   const [to, setTo] = useState("");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
+  const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const q = useDebounced(search.trim());
 
   useEffect(() => setPage(0), [q, status, type, from, to, pageSize]);
+
+  // Add automatic refresh every 30 seconds for real-time updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      console.log("Auto-refreshing calls data");
+      qc.invalidateQueries({ queryKey: ["calls"] });
+      qc.invalidateQueries({ queryKey: ["call-stats"] });
+      setLastUpdated(new Date());
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, [qc]);
 
   const calls = useQuery({
     queryKey: ["calls", "list", { q, status, type, from, to, page, pageSize }],
@@ -76,19 +89,37 @@ function CallsPage() {
       if (to) query = query.lte("started_at", new Date(to + "T23:59:59.999").toISOString());
       const { data, error, count } = await query;
       if (error) throw error;
+      
+      // Update timestamp when data is successfully fetched
+      setLastUpdated(new Date());
+      
       return { rows: data as CallListRow[], count: count ?? 0 };
     },
   });
 
   const sync = useServerFn(syncVapiCalls);
+  
   const syncMut = useMutation({
     mutationFn: () => sync(),
     onSuccess: (r) => {
-      toast.success(`Synced ${r.synced} call${r.synced === 1 ? "" : "s"} from Vapi`);
+      const message = r.errors?.length 
+        ? `Synced ${r.synced} of ${r.totalFetched} calls from Twilio (${r.errors.length} errors)`
+        : `Synced ${r.synced} call${r.synced === 1 ? "" : "s"} from Twilio`;
+      
+      if (r.errors?.length) {
+        toast.error(`${message}. Check console for details.`);
+        console.error("Sync errors:", r.errors);
+      } else {
+        toast.success(message);
+      }
+      
       qc.invalidateQueries({ queryKey: ["calls"] });
       qc.invalidateQueries({ queryKey: ["call-stats"] });
     },
-    onError: (e) => toast.error(errorMessage(e, "Sync failed")),
+    onError: (e) => {
+      console.error("Sync mutation error:", e);
+      toast.error(errorMessage(e, "Sync failed"));
+    },
   });
 
   const total = calls.data?.count ?? 0;
@@ -106,13 +137,21 @@ function CallsPage() {
     <>
       <PageHeader
         title="Calls"
-        description="Every call handled by your AI assistant."
+        description={`Every call handled by your AI assistant. Last updated: ${lastUpdated.toLocaleTimeString()}`}
         actions={
           <>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                🔄 Auto-refresh: 30s
+              </span>
+            </div>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => calls.refetch()}
+              onClick={() => {
+                calls.refetch();
+                setLastUpdated(new Date());
+              }}
               disabled={calls.isFetching}
             >
               <RefreshCw className={calls.isFetching ? "size-4 animate-spin" : "size-4"} />
@@ -125,7 +164,7 @@ function CallsPage() {
                 ) : (
                   <RefreshCw className="size-4" />
                 )}
-                Sync Vapi calls
+                Sync Twilio calls
               </Button>
             )}
           </>
@@ -204,7 +243,7 @@ function CallsPage() {
           <EmptyState icon={PhoneOff} title={hasFilters ? "No matching calls" : "No calls yet"}>
             {hasFilters
               ? "Try adjusting or clearing your filters."
-              : "Calls will appear here once Vapi receives and processes them."}
+              : "Calls will appear here once Twilio receives and processes them."}
           </EmptyState>
         ) : (
           <CallsTable rows={calls.data?.rows} loading={calls.isLoading} showName />

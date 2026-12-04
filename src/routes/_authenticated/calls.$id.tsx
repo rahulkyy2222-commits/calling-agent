@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/StateBlocks";
 import { StatusBadge } from "@/components/calls/StatusBadge";
 import { AudioPlayer } from "@/components/calls/AudioPlayer";
+import { LiveTranscript } from "@/components/calls/LiveTranscript";
 import { formatCallType, formatCost, formatDateTime, formatDuration } from "@/lib/format";
 import { useCallsRealtime } from "@/hooks/use-calls-realtime";
 import { cn } from "@/lib/utils";
@@ -33,9 +34,9 @@ export const Route = createFileRoute("/_authenticated/calls/$id")({
   component: CallDetails,
   head: () => ({
     meta: [
-      { title: "Call details — AI Call Assistant" },
+      { title: "Call details — Awaaz AI" },
       { name: "description", content: "Recording, transcript and AI summary for a single call." },
-      { property: "og:title", content: "Call details — AI Call Assistant" },
+      { property: "og:title", content: "Call details — Awaaz AI" },
       {
         property: "og:description",
         content: "Recording, transcript and AI summary for a single call.",
@@ -117,7 +118,7 @@ function CallDetails() {
   };
 
   const info: [string, React.ReactNode][] = [
-    ["Vapi call ID", <span className="break-all font-mono text-xs">{c.vapi_call_id}</span>],
+    ["SIP call ID", <span className="break-all font-mono text-xs">{c.vapi_call_id}</span>],
     ["Assistant ID", <span className="break-all font-mono text-xs">{c.assistant_id ?? "—"}</span>],
     ["Call type", formatCallType(c.call_type)],
     ["Started", formatDateTime(c.started_at)],
@@ -179,9 +180,29 @@ function CallDetails() {
           <section className="rounded-xl border bg-card shadow-card">
             <div className="flex items-center justify-between border-b px-5 py-3">
               <h2 className="font-medium">Transcript</h2>
-              <Button variant="ghost" size="sm" onClick={copy} disabled={!transcriptText}>
-                <Copy className="size-4" /> Copy
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" size="sm" onClick={copy} disabled={!transcriptText}>
+                  <Copy className="size-4" /> Copy
+                </Button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="ghost" size="sm">
+                      <MessageSquare className="size-4" /> Live View
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-h-[90vh] max-w-4xl">
+                    <DialogHeader>
+                      <DialogTitle>Live Transcript & Chat</DialogTitle>
+                    </DialogHeader>
+                    <div className="mt-4">
+                      <LiveTranscript 
+                        callId={c.id}
+                        isActive={c.status === 'in-progress' || c.status === 'ringing'}
+                      />
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </div>
             {messages.length ? (
               <div className="max-h-[560px] space-y-3 overflow-y-auto p-5">
@@ -224,7 +245,7 @@ function CallDetails() {
               </pre>
             ) : (
               <EmptyState icon={FileText} title="No transcript">
-                A transcript will appear once the call has ended and Vapi has processed it.
+                A transcript will appear once the call has ended and Twilio has processed it.
               </EmptyState>
             )}
           </section>

@@ -8,15 +8,15 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "AI Call Assistant" },
+      { title: "Awaaz AI" },
       {
         name: "description",
-        content: "Monitor AI phone calls, recordings and transcripts from Vapi.",
+        content: "Monitor AI phone calls, recordings and transcripts from Twilio.",
       },
-      { property: "og:title", content: "AI Call Assistant" },
+      { property: "og:title", content: "Awaaz AI" },
       {
         property: "og:description",
-        content: "Monitor AI phone calls, recordings and transcripts from Vapi.",
+        content: "Monitor AI phone calls, recordings and transcripts from Twilio.",
       },
     ],
   }),

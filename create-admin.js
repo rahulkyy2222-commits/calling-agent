@@ -6,10 +6,10 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { config } from 'dotenv';
+import dotenv from 'dotenv';
 
 // Load environment variables
-config();
+dotenv.config();
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -84,7 +84,6 @@ async function createDefaultAdmin() {
     console.log('');
     console.log('🌐 Login URLs:');
     console.log('   🖥️  Main App:', 'http://localhost:8080/login');
-    console.log('   ⚙️  Admin Panel:', 'http://localhost:8080/admin');
     console.log('');
     console.log('⚠️  IMPORTANT: Change these credentials in production!');
 
@@ -94,9 +93,7 @@ async function createDefaultAdmin() {
   }
 }
 
-// Run if called directly
-if (import.meta.url === `file://${process.argv[1]}`) {
-  createDefaultAdmin();
-}
+// Run the function
+createDefaultAdmin();
 
-export { createDefaultAdmin, DEFAULT_ADMIN };
+export { DEFAULT_ADMIN };

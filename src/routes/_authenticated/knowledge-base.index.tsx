@@ -1,29 +1,64 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Plus, Search, Trash2, Edit, Eye } from "lucide-react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, PageHeader } from "@/components/StateBlocks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { 
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatDateTime } from "@/lib/format";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/knowledge-base/")({
   component: KnowledgeBasePage,
   head: () => ({
     meta: [
-      { title: "Knowledge Base — AI Call Assistant" },
+      { title: "Knowledge Base — Awaaz AI" },
       { name: "description", content: "Manage your AI assistant's knowledge base" },
-      { property: "og:title", content: "Knowledge Base — AI Call Assistant" },
+      { property: "og:title", content: "Knowledge Base — Awaaz AI" },
       {
         property: "og:description",
         content: "Manage your AI assistant's knowledge base",
       },
     ],
   }),
+});
+
+const knowledgeSchema = z.object({
+  title: z.string().min(1, "Title is required").max(200, "Title must be less than 200 characters"),
+  content: z.string().min(1, "Content is required"),
+  category: z.string().min(1, "Category is required"),
 });
 
 type KnowledgeItem = {
@@ -37,6 +72,10 @@ type KnowledgeItem = {
 
 function KnowledgeBasePage() {
   const [search, setSearch] = useState("");
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<KnowledgeItem | null>(null);
+  const [viewingItem, setViewingItem] = useState<KnowledgeItem | null>(null);
+  const queryClient = useQueryClient();
 
   const knowledge = useQuery({
     queryKey: ["knowledge-base", search],
@@ -55,6 +94,67 @@ function KnowledgeBasePage() {
       return data as KnowledgeItem[];
     },
   });
+
+  // Add knowledge mutation
+  const addKnowledgeMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof knowledgeSchema>) => {
+      const { error } = await supabase
+        .from("knowledge_base")
+        .insert([data]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
+      setIsAddDialogOpen(false);
+      toast.success("Knowledge article added successfully");
+    },
+    onError: (error) => {
+      toast.error("Failed to add knowledge article: " + error.message);
+    },
+  });
+
+  // Update knowledge mutation
+  const updateKnowledgeMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: z.infer<typeof knowledgeSchema> }) => {
+      const { error } = await supabase
+        .from("knowledge_base")
+        .update(data)
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
+      setEditingItem(null);
+      toast.success("Knowledge article updated successfully");
+    },
+    onError: (error) => {
+      toast.error("Failed to update knowledge article: " + error.message);
+    },
+  });
+
+  // Delete knowledge mutation
+  const deleteKnowledgeMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("knowledge_base")
+        .delete()
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
+      toast.success("Knowledge article deleted successfully");
+    },
+    onError: (error) => {
+      toast.error("Failed to delete knowledge article: " + error.message);
+    },
+  });
+
+  const handleDelete = (id: string, title: string) => {
+    if (confirm(`Are you sure you want to delete "${title}"?`)) {
+      deleteKnowledgeMutation.mutate(id);
+    }
+  };
 
   return (
     <>
@@ -142,6 +242,9 @@ function KnowledgeBasePage() {
           <p>
             • Knowledge base articles help your AI assistant provide accurate and consistent
             information during calls
+          </p>
+          <p>
+            • Call transcripts can be saved as knowledge articles for training and reference
           </p>
           <p>
             • The assistant automatically references relevant articles based on the conversation

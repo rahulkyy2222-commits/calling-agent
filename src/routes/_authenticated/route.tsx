@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import {
   Sidebar,
   SidebarContent,
@@ -73,7 +74,19 @@ function AuthLayout() {
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur">
           <SidebarTrigger />
+          <div className="flex items-center gap-3 h-full">
+            <img 
+              src="/sunway-logo.webp" 
+              alt="Sunway Logo" 
+              className="h-8 w-auto object-contain"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <span className="text-xs text-muted-foreground">Developed By R2NS</span>
+          </div>
           <div className="ml-auto flex items-center gap-3">
+            <ThemeSwitcher />
             <span className="hidden text-sm text-muted-foreground sm:inline">{profile.email}</span>
             <Button variant="ghost" size="sm" onClick={signOut}>
               <LogOut className="size-4" />
@@ -81,7 +94,7 @@ function AuthLayout() {
             </Button>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 p-4 md:p-8 relative bg-gradient-subtle">
           <Outlet />
         </main>
       </SidebarInset>
@@ -95,7 +108,6 @@ function AppSidebar() {
   const main = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/calls", label: "Calls", icon: PhoneCall },
-    { to: "/knowledge-base", label: "Knowledge Base", icon: BookOpen },
   ] as const;
   const admin = [
     { to: "/users", label: "Users", icon: Users },
@@ -110,7 +122,7 @@ function AppSidebar() {
           <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <AudioLines className="size-4" />
           </div>
-          <span className="font-semibold tracking-tight">AI Call Assistant</span>
+          <span className="font-semibold tracking-tight">Awaaz AI</span>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -131,6 +143,30 @@ function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        
+        <SidebarGroup>
+          <SidebarGroupLabel>Content</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname.startsWith("/call-transcripts")}>
+                  <Link to="/call-transcripts">
+                    <AudioLines className="size-4" />
+                    <span>Call Transcripts</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname.startsWith("/faq")}>
+                  <Link to="/faq">
+                    <BookOpen className="size-4" />
+                    <span>FAQ</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
         {role === "admin" && (
           <SidebarGroup>
             <SidebarGroupLabel>Administration</SidebarGroupLabel>
@@ -146,14 +182,6 @@ function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={pathname.startsWith("/admin")}>
-                    <Link to="/admin">
-                      <ShieldCheck className="size-4" />
-                      <span>Admin Panel</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

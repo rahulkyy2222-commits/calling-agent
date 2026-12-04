@@ -17,9 +17,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
   head: () => ({
     meta: [
-      { title: "Dashboard — AI Call Assistant" },
+      { title: "Dashboard — Awaaz AI" },
       { name: "description", content: "Overview of AI call volume, duration and cost." },
-      { property: "og:title", content: "Dashboard — AI Call Assistant" },
+      { property: "og:title", content: "Dashboard — Awaaz AI" },
       { property: "og:description", content: "Overview of AI call volume, duration and cost." },
     ],
   }),
@@ -195,7 +195,7 @@ function Dashboard() {
             <ErrorState onRetry={() => recent.refetch()} />
           ) : !recent.isLoading && recent.data?.length === 0 ? (
             <EmptyState icon={PhoneOff} title="No calls yet">
-              Calls will appear here automatically once Vapi receives and processes them.
+              Calls will appear here automatically once Twilio receives and processes them.
             </EmptyState>
           ) : (
             <CallsTable rows={recent.data} loading={recent.isLoading} />

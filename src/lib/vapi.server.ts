@@ -60,7 +60,19 @@ function durationFrom(start?: string | null, end?: string | null): number | null
 /** Normalize a Vapi Call object (from REST API or webhook `message.call`). */
 export function normalizeCall(call: any, extra: any = {}): CallRow | null {
   const id = call?.id ?? extra?.callId;
-  if (!id || typeof id !== "string") return null;
+  if (!id || typeof id !== "string") {
+    console.log("Skipping call - no valid ID:", { callId: call?.id, extraCallId: extra?.callId, call: call });
+    return null;
+  }
+  
+  console.log("Normalizing call:", {
+    id,
+    status: extra?.status ?? call?.status,
+    type: call?.type,
+    customerNumber: call?.customer?.number,
+    startedAt: extra?.startedAt ?? call?.startedAt
+  });
+  
   const artifact = { ...(call?.artifact ?? {}), ...(extra?.artifact ?? {}) };
   const analysis = extra?.analysis ?? call?.analysis ?? null;
   const startedAt = extra?.startedAt ?? call?.startedAt ?? null;
@@ -71,7 +83,7 @@ export function normalizeCall(call: any, extra: any = {}): CallRow | null {
       ? Math.round(extra.durationSeconds)
       : durationFrom(startedAt, endedAt);
 
-  return {
+  const normalized = {
     vapi_call_id: id,
     assistant_id: call?.assistantId ?? null,
     customer_name: call?.customer?.name ?? null,
@@ -106,6 +118,9 @@ export function normalizeCall(call: any, extra: any = {}): CallRow | null {
       : null,
     raw_payload: null,
   };
+  
+  console.log("Normalized call result:", normalized);
+  return normalized;
 }
 
 /** Merge incoming partial data with existing row without regressing final data. */
